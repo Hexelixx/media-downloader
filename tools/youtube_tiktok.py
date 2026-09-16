@@ -135,6 +135,26 @@ class DownloaderTab(ctk.CTkFrame):
             variable=self.cookies_var)
         self.cookies_menu.pack(anchor="w", padx=8, pady=(0, 8))
 
+        # Solution de repli : Chrome/Edge/Opera/Brave (tous basés sur Chromium 127+)
+        # chiffrent désormais leurs cookies avec une clé liée au binaire du navigateur
+        # lui-même ("App-Bound Encryption"), que rien d'externe -- yt-dlp compris --
+        # ne peut déchiffrer (voir https://github.com/yt-dlp/yt-dlp/issues/10927,
+        # toujours ouvert). Le menu ci-dessus reste utile pour Firefox (pas concerné)
+        # ou si ce problème est un jour corrigé, mais un fichier cookies.txt exporté
+        # DEPUIS le navigateur (via une extension type "Get cookies.txt LOCALLY") reste
+        # la seule méthode fiable aujourd'hui pour les navigateurs Chromium récents --
+        # le fichier prend le pas sur le menu ci-dessus s'il est renseigné.
+        ctk.CTkLabel(cookies_frame, text=t("downloader.cookies_file_hint"), anchor="w",
+                     text_color=("gray40", "gray60"), justify="left", wraplength=760).pack(
+            fill="x", padx=8, pady=(4, 0))
+        cookies_file_row = ctk.CTkFrame(cookies_frame, fg_color="transparent")
+        cookies_file_row.pack(fill="x", padx=8, pady=(4, 8))
+        self.cookies_file_entry = ctk.CTkEntry(
+            cookies_file_row, placeholder_text=t("downloader.cookies_file_placeholder"))
+        self.cookies_file_entry.pack(side="left", fill="x", expand=True)
+        ctk.CTkButton(cookies_file_row, text=t("common.browse"), width=100,
+                      command=self._choose_cookies_file).pack(side="left", padx=(8, 0))
+
         out_frame = ctk.CTkFrame(body)
         out_frame.pack(fill="x", **PAD)
         ctk.CTkLabel(out_frame, text=t("common.destination_folder"), anchor="w").pack(fill="x", padx=8, pady=(8, 0))
@@ -174,6 +194,14 @@ class DownloaderTab(ctk.CTkFrame):
         else:
             self.quality_menu.configure(values=VIDEO_QUALITIES)
             self.quality_var.set("1080p")
+
+    def _choose_cookies_file(self):
+        path = filedialog.askopenfilename(
+            title=t("downloader.cookies_file_dialog_title"),
+            filetypes=[(t("downloader.cookies_file_filetype"), "*.txt"), (t("common.all_files"), "*.*")])
+        if path:
+            self.cookies_file_entry.delete(0, "end")
+            self.cookies_file_entry.insert(0, path)
 
     def _choose_folder(self):
         folder = filedialog.askdirectory(initialdir=self.output_entry.get() or DEFAULT_OUTPUT_DIR)
@@ -224,6 +252,7 @@ class DownloaderTab(ctk.CTkFrame):
         want_metadata = self.metadata_var.get()
         want_track_number = self.track_number_var.get()
         browser_id = _LABEL_TO_BROWSER_ID.get(self.cookies_var.get())
+        cookies_file = self.cookies_file_entry.get().strip() or None
 
         self.download_btn.configure(state="disabled")
         self.cancel_btn.configure(state="normal")
@@ -233,7 +262,8 @@ class DownloaderTab(ctk.CTkFrame):
 
         self.download_thread = threading.Thread(
             target=self._run_download,
-            args=(url, fmt, quality, is_playlist, want_metadata, want_track_number, browser_id, output_dir),
+            args=(url, fmt, quality, is_playlist, want_metadata, want_track_number,
+                  browser_id, cookies_file, output_dir),
             daemon=True)
         self.download_thread.start()
 
@@ -258,7 +288,8 @@ class DownloaderTab(ctk.CTkFrame):
             self.log_queue.put(("progress", 1.0))
             self.log_queue.put(("status", t("downloader.finalizing")))
 
-    def _run_download(self, url, fmt, quality, is_playlist, want_metadata, want_track_number, browser_id, output_dir):
+    def _run_download(self, url, fmt, quality, is_playlist, want_metadata, want_track_number,
+                       browser_id, cookies_file, output_dir):
         # En playlist, chaque piste a une petite chance indépendante de heurter le verrou
         # de fichier transitoire (voir plus bas) -- sur une grosse playlist, la probabilité
         # qu'AU MOINS une piste sur toutes échoue à une tentative donnée devient vite élevée,
@@ -309,13 +340,24 @@ class DownloaderTab(ctk.CTkFrame):
                 # normalement (déjà vérifié en pratique).
                 "allow_playlist_files": False,
             }
-            if browser_id:
+            if cookies_file:
+                # Prioritaire sur le menu "navigateur" ci-dessous : un fichier exporté
+                # DEPUIS le navigateur (extension cookies.txt) contient des valeurs déjà
+                # déchiffrées en clair, donc fonctionne même sur Chrome/Edge/Opera/Brave
+                # récents -- là où l'extraction directe échoue (voir commentaire plus bas).
+                ydl_opts["cookiefile"] = cookies_file
+            elif browser_id:
                 # Réutilise la session de connexion déjà ouverte dans ce navigateur --
-                # seul moyen de contourner un mur d'authentification YouTube (vidéo à
+                # utile pour contourner un mur d'authentification YouTube (vidéo à
                 # restriction d'âge notamment : "Sign in to confirm your age"). Le
-                # navigateur DOIT être fermé pendant l'opération sous Windows/Chrome
-                # (base de cookies verrouillée sinon) ; yt-dlp lève une erreur claire
-                # dans ce cas plutôt que de planter silencieusement.
+                # navigateur DOIT être fermé pendant l'opération (base de cookies
+                # verrouillée sinon). LIMITE CONNUE : Chrome/Edge/Opera/Brave (Chromium
+                # 127+) chiffrent désormais leurs cookies avec une clé liée au binaire du
+                # navigateur lui-même ("App-Bound Encryption"), que rien d'externe ne peut
+                # déchiffrer -- yt-dlp échoue alors avec "Failed to decrypt with DPAPI"
+                # (issue ouverte : https://github.com/yt-dlp/yt-dlp/issues/10927). Ce menu
+                # reste utile pour Firefox (non concerné) ; sinon, utiliser le champ
+                # "fichier cookies.txt" ci-dessus, seule méthode fiable aujourd'hui.
                 ydl_opts["cookiesfrombrowser"] = (browser_id, None, None, None)
             if archive_path:
                 ydl_opts["download_archive"] = archive_path

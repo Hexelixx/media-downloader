@@ -329,6 +329,15 @@ _FR = {
         "de base de données verrouillée."
     ),
     "downloader.cookies_none": "Aucun",
+    "downloader.cookies_file_hint": (
+        "OU (recommandé pour Chrome/Edge/Opera/Brave récents, qui bloquent la lecture "
+        "directe) : exporte tes cookies YouTube depuis ton navigateur avec une extension "
+        "type « Get cookies.txt LOCALLY », puis choisis le fichier .txt obtenu ci-dessous. "
+        "Prioritaire sur le menu au-dessus s'il est renseigné."
+    ),
+    "downloader.cookies_file_placeholder": "Aucun fichier cookies.txt sélectionné",
+    "downloader.cookies_file_dialog_title": "Choisir un fichier cookies.txt",
+    "downloader.cookies_file_filetype": "Fichier cookies",
     "downloader.download": "Télécharger",
     "downloader.missing_url_title": "Lien manquant",
     "downloader.missing_url_message": "Colle un lien YouTube ou TikTok.",
@@ -683,6 +692,15 @@ _EN = {
         "browser; close it first if the download fails with a locked database error."
     ),
     "downloader.cookies_none": "None",
+    "downloader.cookies_file_hint": (
+        "OR (recommended for recent Chrome/Edge/Opera/Brave, which block direct reading): "
+        "export your YouTube cookies from your browser with an extension such as "
+        "« Get cookies.txt LOCALLY », then pick the resulting .txt file below. Takes "
+        "priority over the menu above when set."
+    ),
+    "downloader.cookies_file_placeholder": "No cookies.txt file selected",
+    "downloader.cookies_file_dialog_title": "Choose a cookies.txt file",
+    "downloader.cookies_file_filetype": "Cookies file",
     "downloader.download": "Download",
     "downloader.missing_url_title": "Missing link",
     "downloader.missing_url_message": "Paste a YouTube or TikTok link.",
