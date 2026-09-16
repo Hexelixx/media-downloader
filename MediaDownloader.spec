@@ -6,9 +6,11 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[],
-    # lxml (dépendance de python-docx) charge etree/_elementpath dynamiquement : l'analyse
-    # statique de PyInstaller ne les voit pas toujours, on les déclare donc explicitement.
-    hiddenimports=['lxml.etree', 'lxml._elementpath'],
+    # lxml (dépendance de python-docx) charge etree/_elementpath dynamiquement, et
+    # yt_dlp_ejs (solveur de challenges JS YouTube -- résout "Only images are
+    # available") est importé conditionnellement par yt-dlp : l'analyse statique de
+    # PyInstaller ne voit aucun des deux, on les déclare donc explicitement.
+    hiddenimports=['lxml.etree', 'lxml._elementpath', 'yt_dlp_ejs', 'yt_dlp_ejs.yt'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
