@@ -42,6 +42,12 @@ Fonctionne sur Windows 10/11 (64 bits).
      n'existe pas (fréquent sur Instagram Reels).
    - Préfère l'audio AAC à l'Opus pour les MP4 : Opus dans un conteneur MP4 ne se lit pas
      dans tous les lecteurs, contrairement à l'AAC.
+   - **Cookies du navigateur** (optionnel) pour les vidéos qui exigent une connexion
+     (restriction d'âge, contenu privé...) : réutilise la session déjà connectée d'un
+     navigateur (Chrome, Edge, Firefox...), ou un fichier `cookies.txt` exporté
+     manuellement — voir [Limites connues](#limites-connues) pour Chrome/Edge/Opera/Brave
+     récents, qui nécessitent le fichier plutôt que la lecture directe. Le dernier fichier
+     utilisé est mémorisé automatiquement.
 2. **Compresseur d'images** — réduit le poids d'une ou plusieurs images.
    - Mode qualité manuelle (préréglages par plateforme) ou mode taille cible (poids
      maximum voulu, qualité/dimension ajustées automatiquement).
@@ -183,7 +189,17 @@ mécanisme de mise à jour la compare — jamais de duplication à maintenir en 
   moyen légitime de télécharger directement depuis un lien Spotify.
 - YouTube fait évoluer régulièrement ses protections anti-bot ; des erreurs
   `403 Forbidden` persistantes malgré Deno indiquent généralement qu'il faut mettre à
-  jour `yt-dlp` (`pip install --upgrade yt-dlp`, puis reconstruire l'exécutable).
+  jour `yt-dlp` (`pip install --upgrade yt-dlp`, puis reconstruire l'exécutable). Une
+  erreur `Only images are available` indique que `yt-dlp-ejs` (solveur de challenges JS,
+  voir `requirements.txt`) est absent ou obsolète.
+- **Cookies du navigateur sur Chrome/Edge/Opera/Brave récents** : ces navigateurs
+  (Chromium 127+) chiffrent leurs cookies avec une clé liée à leur propre binaire
+  ("App-Bound Encryption"), que rien d'externe ne peut déchiffrer — la lecture directe
+  échoue avec `Failed to decrypt with DPAPI` ([issue yt-dlp #10927](https://github.com/yt-dlp/yt-dlp/issues/10927),
+  toujours ouverte). Solution : exporter les cookies **depuis le navigateur** avec une
+  extension telle que *Get cookies.txt LOCALLY*, puis sélectionner le fichier `.txt`
+  obtenu dans l'onglet Vidéos (prioritaire sur le menu déroulant). Firefox n'est pas
+  concerné par cette limite.
 - Le téléchargement de contenu protégé par le droit d'auteur sans autorisation peut
   violer les conditions d'utilisation des plateformes et la loi selon la juridiction et
   l'usage.
