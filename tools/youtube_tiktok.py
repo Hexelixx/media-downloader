@@ -34,6 +34,15 @@ QUALITY_BEST = t("downloader.quality_best")
 VIDEO_QUALITIES = [QUALITY_BEST, "1080p", "720p", "480p"]
 AUDIO_QUALITIES = ["320 kbps", "192 kbps", "128 kbps"]
 
+# Navigateurs pris en charge par yt-dlp pour l'option "cookies du navigateur" (contourne
+# les murs d'authentification YouTube -- vidéos avec restriction d'âge notamment -- en
+# réutilisant la session de connexion déjà ouverte dans ce navigateur). Identifiants
+# yt-dlp en minuscules ; libellés affichés capitalisés, indépendants de la langue de
+# l'appli (ce sont des noms de marque, pas du texte à traduire).
+_BROWSER_IDS = ["chrome", "edge", "firefox", "brave", "opera", "vivaldi", "chromium", "whale", "safari"]
+BROWSER_LABELS = [b.capitalize() for b in _BROWSER_IDS]
+_LABEL_TO_BROWSER_ID = dict(zip(BROWSER_LABELS, _BROWSER_IDS))
+
 # Vimeo a révoqué (côté Vimeo, pas un bug yt-dlp) les identifiants OAuth "anonymes"
 # utilisés pour les URLs vimeo.com/<id> classiques -> échec systématique avec "Failed
 # to fetch macos OAuth token: 401". Le contournement documenté est d'utiliser l'URL
@@ -112,6 +121,19 @@ class DownloaderTab(ctk.CTkFrame):
         self.track_number_var = ctk.BooleanVar(value=False)
         ctk.CTkCheckBox(track_col, text=t("downloader.track_number"),
                          variable=self.track_number_var).pack(anchor="w", pady=(18, 4))
+
+        cookies_frame = ctk.CTkFrame(body)
+        cookies_frame.pack(fill="x", **PAD)
+        ctk.CTkLabel(cookies_frame, text=t("downloader.cookies_label"), anchor="w").pack(
+            fill="x", padx=8, pady=(8, 0))
+        ctk.CTkLabel(cookies_frame, text=t("downloader.cookies_hint"), anchor="w",
+                     text_color=("gray40", "gray60"), justify="left", wraplength=760).pack(
+            fill="x", padx=8, pady=(0, 4))
+        self.cookies_var = ctk.StringVar(value=t("downloader.cookies_none"))
+        self.cookies_menu = ctk.CTkOptionMenu(
+            cookies_frame, values=[t("downloader.cookies_none")] + BROWSER_LABELS,
+            variable=self.cookies_var)
+        self.cookies_menu.pack(anchor="w", padx=8, pady=(0, 8))
 
         out_frame = ctk.CTkFrame(body)
         out_frame.pack(fill="x", **PAD)
@@ -201,6 +223,7 @@ class DownloaderTab(ctk.CTkFrame):
         is_playlist = self.playlist_var.get()
         want_metadata = self.metadata_var.get()
         want_track_number = self.track_number_var.get()
+        browser_id = _LABEL_TO_BROWSER_ID.get(self.cookies_var.get())
 
         self.download_btn.configure(state="disabled")
         self.cancel_btn.configure(state="normal")
@@ -210,7 +233,7 @@ class DownloaderTab(ctk.CTkFrame):
 
         self.download_thread = threading.Thread(
             target=self._run_download,
-            args=(url, fmt, quality, is_playlist, want_metadata, want_track_number, output_dir),
+            args=(url, fmt, quality, is_playlist, want_metadata, want_track_number, browser_id, output_dir),
             daemon=True)
         self.download_thread.start()
 
@@ -235,7 +258,7 @@ class DownloaderTab(ctk.CTkFrame):
             self.log_queue.put(("progress", 1.0))
             self.log_queue.put(("status", t("downloader.finalizing")))
 
-    def _run_download(self, url, fmt, quality, is_playlist, want_metadata, want_track_number, output_dir):
+    def _run_download(self, url, fmt, quality, is_playlist, want_metadata, want_track_number, browser_id, output_dir):
         # En playlist, chaque piste a une petite chance indépendante de heurter le verrou
         # de fichier transitoire (voir plus bas) -- sur une grosse playlist, la probabilité
         # qu'AU MOINS une piste sur toutes échoue à une tentative donnée devient vite élevée,
@@ -286,6 +309,14 @@ class DownloaderTab(ctk.CTkFrame):
                 # normalement (déjà vérifié en pratique).
                 "allow_playlist_files": False,
             }
+            if browser_id:
+                # Réutilise la session de connexion déjà ouverte dans ce navigateur --
+                # seul moyen de contourner un mur d'authentification YouTube (vidéo à
+                # restriction d'âge notamment : "Sign in to confirm your age"). Le
+                # navigateur DOIT être fermé pendant l'opération sous Windows/Chrome
+                # (base de cookies verrouillée sinon) ; yt-dlp lève une erreur claire
+                # dans ce cas plutôt que de planter silencieusement.
+                ydl_opts["cookiesfrombrowser"] = (browser_id, None, None, None)
             if archive_path:
                 ydl_opts["download_archive"] = archive_path
 

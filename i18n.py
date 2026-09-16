@@ -321,6 +321,14 @@ _FR = {
     "downloader.whole_playlist": "Playlist entière",
     "downloader.metadata": "Titre / artiste / album + pochette",
     "downloader.track_number": "Numéro de piste (playlist)",
+    "downloader.cookies_label": "Cookies du navigateur (pour contourner un mur de connexion)",
+    "downloader.cookies_hint": (
+        "Optionnel -- utile pour les vidéos qui exigent une connexion (restriction d'âge, "
+        "contenu privé...). Réutilise ta session déjà connectée sur YouTube dans le "
+        "navigateur choisi ; ferme-le d'abord si le téléchargement échoue avec une erreur "
+        "de base de données verrouillée."
+    ),
+    "downloader.cookies_none": "Aucun",
     "downloader.download": "Télécharger",
     "downloader.missing_url_title": "Lien manquant",
     "downloader.missing_url_message": "Colle un lien YouTube ou TikTok.",
@@ -668,6 +676,13 @@ _EN = {
     "downloader.whole_playlist": "Whole playlist",
     "downloader.metadata": "Title / artist / album + cover art",
     "downloader.track_number": "Track number (playlist)",
+    "downloader.cookies_label": "Browser cookies (to bypass a login wall)",
+    "downloader.cookies_hint": (
+        "Optional -- useful for videos that require being signed in (age restriction, "
+        "private content...). Reuses your already signed-in YouTube session in the chosen "
+        "browser; close it first if the download fails with a locked database error."
+    ),
+    "downloader.cookies_none": "None",
     "downloader.download": "Download",
     "downloader.missing_url_title": "Missing link",
     "downloader.missing_url_message": "Paste a YouTube or TikTok link.",
