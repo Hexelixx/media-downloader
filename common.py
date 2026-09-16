@@ -4,6 +4,7 @@ Helpers partagés entre tous les onglets de l'appli (chemins, binaires embarqué
 
 import datetime
 import io
+import json
 import os
 import subprocess
 import sys
@@ -80,6 +81,62 @@ def bundled_ffmpeg_exe():
 def ensure_dir(path):
     os.makedirs(path, exist_ok=True)
     return path
+
+
+# ------------------------------------------------------------- Réglages ---
+# Lit/écrit le MÊME fichier settings.json que i18n.py (qui y stocke déjà la langue
+# choisie) -- même nom de fichier, même emplacement (app_dir(), avec repli sur le
+# profil utilisateur si le dossier de l'exe est en lecture seule). Dupliqué plutôt
+# qu'importé depuis i18n.py pour la même raison que app_dir() ci-dessus : i18n.py doit
+# rester autonome (voir son docstring), sans dépendre de common.py. Chaque lecture/
+# écriture ne touche que SA propre clé et préserve les autres -- les deux modules
+# peuvent donc se partager le fichier sans jamais s'écraser l'un l'autre.
+_SETTINGS_FILENAME = "settings.json"
+
+
+def _settings_fallback_path():
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    return os.path.join(base, "MediaDownloader", _SETTINGS_FILENAME)
+
+
+def _settings_path():
+    primary = os.path.join(app_dir(), _SETTINGS_FILENAME)
+    if os.path.isfile(primary):
+        return primary
+    fallback = _settings_fallback_path()
+    if os.path.isfile(fallback):
+        return fallback
+    return primary
+
+
+def _read_settings():
+    try:
+        with open(_settings_path(), "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def load_setting(key, default=None):
+    """Lit un réglage persisté (settings.json), ou `default` si absent/premier lancement."""
+    return _read_settings().get(key, default)
+
+
+def save_setting(key, value):
+    """Persiste un réglage, en conservant les autres clés du fichier (dont la langue,
+    écrite par i18n.py) -- écraser tout le fichier effacerait le choix de langue."""
+    data = _read_settings()
+    data[key] = value
+    primary = os.path.join(app_dir(), _SETTINGS_FILENAME)
+    for path in (primary, _settings_fallback_path()):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            return
+        except OSError:
+            continue
 
 
 # --------------------------------------------- Lancement de sous-processus ---

@@ -23,7 +23,7 @@ from yt_dlp.utils import DownloadCancelled, DownloadError
 
 from common import (
     PAD, DEFAULT_OUTPUT_DIR, bundled_bin_dir, ensure_dir, build_scrollable_body,
-    export_log_to_file,
+    export_log_to_file, load_setting, save_setting,
 )
 from i18n import t
 
@@ -152,6 +152,12 @@ class DownloaderTab(ctk.CTkFrame):
         self.cookies_file_entry = ctk.CTkEntry(
             cookies_file_row, placeholder_text=t("downloader.cookies_file_placeholder"))
         self.cookies_file_entry.pack(side="left", fill="x", expand=True)
+        # Réutilise le dernier fichier cookies.txt choisi (persisté dans settings.json) --
+        # sans ça, il faudrait le resélectionner à chaque lancement de l'appli, alors
+        # qu'il ne change pratiquement jamais d'une session à l'autre.
+        last_cookies_file = load_setting("last_cookies_file")
+        if last_cookies_file and os.path.isfile(last_cookies_file):
+            self.cookies_file_entry.insert(0, last_cookies_file)
         ctk.CTkButton(cookies_file_row, text=t("common.browse"), width=100,
                       command=self._choose_cookies_file).pack(side="left", padx=(8, 0))
 
@@ -202,6 +208,7 @@ class DownloaderTab(ctk.CTkFrame):
         if path:
             self.cookies_file_entry.delete(0, "end")
             self.cookies_file_entry.insert(0, path)
+            save_setting("last_cookies_file", path)
 
     def _choose_folder(self):
         folder = filedialog.askdirectory(initialdir=self.output_entry.get() or DEFAULT_OUTPUT_DIR)
@@ -253,6 +260,8 @@ class DownloaderTab(ctk.CTkFrame):
         want_track_number = self.track_number_var.get()
         browser_id = _LABEL_TO_BROWSER_ID.get(self.cookies_var.get())
         cookies_file = self.cookies_file_entry.get().strip() or None
+        if cookies_file:
+            save_setting("last_cookies_file", cookies_file)  # au cas où saisi/collé à la main
 
         self.download_btn.configure(state="disabled")
         self.cancel_btn.configure(state="normal")
