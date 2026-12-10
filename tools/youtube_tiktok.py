@@ -124,14 +124,25 @@ class DownloaderTab(ctk.CTkFrame):
 
         cookies_frame = ctk.CTkFrame(body)
         cookies_frame.pack(fill="x", **PAD)
-        ctk.CTkLabel(cookies_frame, text=t("downloader.cookies_label"), anchor="w").pack(
-            fill="x", padx=8, pady=(8, 0))
-        ctk.CTkLabel(cookies_frame, text=t("downloader.cookies_hint"), anchor="w",
+        # Les cookies ne servent qu'aux contenus derrière un mur de connexion (restriction
+        # d'âge, vidéo privée...) : l'immense majorité des téléchargements s'en passe.
+        # Case décochée à CHAQUE lancement (volontairement non persistée) et options
+        # repliées tant qu'elle l'est -- sinon un ancien cookies.txt rechargé
+        # automatiquement serait envoyé à tous les sites, même quand rien ne l'exige.
+        self.use_cookies_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(cookies_frame, text=t("downloader.use_cookies"),
+                        variable=self.use_cookies_var,
+                        command=self._toggle_cookies_options).pack(anchor="w", padx=8, pady=8)
+        self.cookies_options = ctk.CTkFrame(cookies_frame, fg_color="transparent")
+        # Pas de .pack() ici : masqué jusqu'à ce que la case soit cochée.
+        ctk.CTkLabel(self.cookies_options, text=t("downloader.cookies_label"), anchor="w").pack(
+            fill="x", padx=8, pady=(0, 0))
+        ctk.CTkLabel(self.cookies_options, text=t("downloader.cookies_hint"), anchor="w",
                      text_color=("gray40", "gray60"), justify="left", wraplength=760).pack(
             fill="x", padx=8, pady=(0, 4))
         self.cookies_var = ctk.StringVar(value=t("downloader.cookies_none"))
         self.cookies_menu = ctk.CTkOptionMenu(
-            cookies_frame, values=[t("downloader.cookies_none")] + BROWSER_LABELS,
+            self.cookies_options, values=[t("downloader.cookies_none")] + BROWSER_LABELS,
             variable=self.cookies_var)
         self.cookies_menu.pack(anchor="w", padx=8, pady=(0, 8))
 
@@ -144,10 +155,10 @@ class DownloaderTab(ctk.CTkFrame):
         # DEPUIS le navigateur (via une extension type "Get cookies.txt LOCALLY") reste
         # la seule méthode fiable aujourd'hui pour les navigateurs Chromium récents --
         # le fichier prend le pas sur le menu ci-dessus s'il est renseigné.
-        ctk.CTkLabel(cookies_frame, text=t("downloader.cookies_file_hint"), anchor="w",
+        ctk.CTkLabel(self.cookies_options, text=t("downloader.cookies_file_hint"), anchor="w",
                      text_color=("gray40", "gray60"), justify="left", wraplength=760).pack(
             fill="x", padx=8, pady=(4, 0))
-        cookies_file_row = ctk.CTkFrame(cookies_frame, fg_color="transparent")
+        cookies_file_row = ctk.CTkFrame(self.cookies_options, fg_color="transparent")
         cookies_file_row.pack(fill="x", padx=8, pady=(4, 8))
         self.cookies_file_entry = ctk.CTkEntry(
             cookies_file_row, placeholder_text=t("downloader.cookies_file_placeholder"))
@@ -200,6 +211,12 @@ class DownloaderTab(ctk.CTkFrame):
         else:
             self.quality_menu.configure(values=VIDEO_QUALITIES)
             self.quality_var.set("1080p")
+
+    def _toggle_cookies_options(self):
+        if self.use_cookies_var.get():
+            self.cookies_options.pack(fill="x", pady=(0, 4))
+        else:
+            self.cookies_options.pack_forget()
 
     def _choose_cookies_file(self):
         path = filedialog.askopenfilename(
@@ -258,10 +275,14 @@ class DownloaderTab(ctk.CTkFrame):
         is_playlist = self.playlist_var.get()
         want_metadata = self.metadata_var.get()
         want_track_number = self.track_number_var.get()
-        browser_id = _LABEL_TO_BROWSER_ID.get(self.cookies_var.get())
-        cookies_file = self.cookies_file_entry.get().strip() or None
-        if cookies_file:
-            save_setting("last_cookies_file", cookies_file)  # au cas où saisi/collé à la main
+        # Case décochée = aucun cookie envoyé, même si un fichier est encore renseigné
+        # (il reste juste pré-rempli pour la prochaine fois où on en aura besoin).
+        browser_id = cookies_file = None
+        if self.use_cookies_var.get():
+            browser_id = _LABEL_TO_BROWSER_ID.get(self.cookies_var.get())
+            cookies_file = self.cookies_file_entry.get().strip() or None
+            if cookies_file:
+                save_setting("last_cookies_file", cookies_file)  # au cas où saisi/collé à la main
 
         self.download_btn.configure(state="disabled")
         self.cancel_btn.configure(state="normal")
@@ -321,6 +342,7 @@ class DownloaderTab(ctk.CTkFrame):
         # explicitement (voir _hide_file_windows) pour ne pas polluer le dossier de
         # musique avec un fichier qui n'a rien à y faire visuellement.
         archive_path = None
+        ydl_logger = _YdlLogger(self._log)
         if is_playlist:
             url_hash = hashlib.md5(url.encode("utf-8")).hexdigest()[:12]
             archive_path = os.path.join(output_dir, f".mediadownloader_archive_{url_hash}.tmp")
@@ -335,7 +357,7 @@ class DownloaderTab(ctk.CTkFrame):
                 "outtmpl": outtmpl,
                 "noplaylist": not is_playlist,
                 "progress_hooks": [self._progress_hook],
-                "logger": _YdlLogger(self._log),
+                "logger": ydl_logger,
                 "ignoreerrors": is_playlist,  # continue playlist même si un item échoue
                 "restrictfilenames": False,
                 # Sans ça, yt-dlp écrit EN PLUS une pochette au niveau de la PLAYLIST
@@ -518,6 +540,12 @@ class DownloaderTab(ctk.CTkFrame):
             else:
                 self.log_queue.put(("status", t("downloader.stopped_status")))
                 self._log(t("downloader.stopped_log", error=e))
+            # Échec dû à un mur de connexion alors qu'aucun cookie n'était fourni : on
+            # indique la marche à suivre plutôt que de laisser l'utilisateur deviner à
+            # partir du message brut de yt-dlp (en anglais, et qui cite des options CLI).
+            if not (browser_id or cookies_file) and (
+                    ydl_logger.auth_required or _looks_like_auth_error(str(e))):
+                self._log(t("downloader.cookies_suggestion"))
         except Exception:
             if archive_path and os.path.exists(archive_path):
                 _hide_file_windows(archive_path)
@@ -527,11 +555,29 @@ class DownloaderTab(ctk.CTkFrame):
             self.log_queue.put(("done", None))
 
 
+# Formulations typiques de yt-dlp quand un site exige une connexion : "Sign in to confirm
+# your age", "This video is private", "login required", "Use --cookies-from-browser or
+# --cookies for the authentication"... Volontairement large : au pire on affiche une
+# suggestion inutile, jamais on ne bloque quoi que ce soit.
+_AUTH_ERROR_RE = re.compile(
+    r"sign in|log ?in|cookies|private video|members[- ]only|age[- ]restricted|confirm your age",
+    re.IGNORECASE)
+
+
+def _looks_like_auth_error(message):
+    return bool(_AUTH_ERROR_RE.search(message or ""))
+
+
 class _YdlLogger:
-    """Redirige les messages internes de yt-dlp vers la zone de log de l'UI."""
+    """Redirige les messages internes de yt-dlp vers la zone de log de l'UI.
+
+    Retient aussi si une erreur ressemblait à un mur de connexion : en mode playlist
+    (ignoreerrors=True), yt-dlp ne lève pas d'exception par piste -- le message d'origine
+    ne passe QUE par ce logger, l'exception finale étant générique."""
 
     def __init__(self, log_fn):
         self._log = log_fn
+        self.auth_required = False
 
     def debug(self, msg):
         if msg.startswith("[debug] "):
@@ -545,4 +591,6 @@ class _YdlLogger:
         self._log("⚠ " + msg)
 
     def error(self, msg):
+        if _looks_like_auth_error(msg):
+            self.auth_required = True
         self._log("✖ " + msg)

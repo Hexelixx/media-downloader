@@ -321,6 +321,14 @@ _FR = {
     "downloader.whole_playlist": "Playlist entière",
     "downloader.metadata": "Titre / artiste / album + pochette",
     "downloader.track_number": "Numéro de piste (playlist)",
+    "downloader.use_cookies": (
+        "Utiliser des cookies de connexion (seulement si le contenu l'exige : restriction "
+        "d'âge, vidéo privée...)"
+    ),
+    "downloader.cookies_suggestion": (
+        "💡 Ce contenu semble exiger d'être connecté. Coche « Utiliser des cookies de "
+        "connexion » et choisis ton navigateur ou un fichier cookies.txt, puis relance."
+    ),
     "downloader.cookies_label": "Cookies du navigateur (pour contourner un mur de connexion)",
     "downloader.cookies_hint": (
         "Optionnel -- utile pour les vidéos qui exigent une connexion (restriction d'âge, "
@@ -685,6 +693,14 @@ _EN = {
     "downloader.whole_playlist": "Whole playlist",
     "downloader.metadata": "Title / artist / album + cover art",
     "downloader.track_number": "Track number (playlist)",
+    "downloader.use_cookies": (
+        "Use sign-in cookies (only if the content requires it: age restriction, private "
+        "video...)"
+    ),
+    "downloader.cookies_suggestion": (
+        "💡 This content seems to require being signed in. Tick « Use sign-in cookies » "
+        "and pick your browser or a cookies.txt file, then try again."
+    ),
     "downloader.cookies_label": "Browser cookies (to bypass a login wall)",
     "downloader.cookies_hint": (
         "Optional -- useful for videos that require being signed in (age restriction, "

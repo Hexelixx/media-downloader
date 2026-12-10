@@ -42,12 +42,14 @@ Fonctionne sur Windows 10/11 (64 bits).
      n'existe pas (fréquent sur Instagram Reels).
    - Préfère l'audio AAC à l'Opus pour les MP4 : Opus dans un conteneur MP4 ne se lit pas
      dans tous les lecteurs, contrairement à l'AAC.
-   - **Cookies du navigateur** (optionnel) pour les vidéos qui exigent une connexion
-     (restriction d'âge, contenu privé...) : réutilise la session déjà connectée d'un
+   - **Cookies du navigateur** (optionnels, désactivés par défaut) pour les vidéos qui
+     exigent une connexion (restriction d'âge, contenu privé...). Aucun cookie n'est
+     envoyé tant que la case « Utiliser des cookies de connexion » n'est pas cochée ; si
+     un téléchargement échoue faute de connexion, le journal le signale. Réutilise la session déjà connectée d'un
      navigateur (Chrome, Edge, Firefox...), ou un fichier `cookies.txt` exporté
      manuellement — voir [Limites connues](#limites-connues) pour Chrome/Edge/Opera/Brave
-     récents, qui nécessitent le fichier plutôt que la lecture directe. Le dernier fichier
-     utilisé est mémorisé automatiquement.
+     récents, qui nécessitent le fichier plutôt que la lecture directe. Le chemin du dernier
+     fichier utilisé est mémorisé (pré-rempli, mais utilisé seulement si la case est cochée).
 2. **Compresseur d'images** — réduit le poids d'une ou plusieurs images.
    - Mode qualité manuelle (préréglages par plateforme) ou mode taille cible (poids
      maximum voulu, qualité/dimension ajustées automatiquement).
